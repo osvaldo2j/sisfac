@@ -9,7 +9,7 @@ use Illuminate\View\View;
 
 class NavLink extends Component
 {
-    public function __construct(public string , public bool  = false)
+    public function __construct(public string $href, public bool $active = false)
     {
     }
 

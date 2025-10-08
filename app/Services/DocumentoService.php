@@ -242,7 +242,7 @@ class DocumentoService
                 'total' => $documento->total,
             ]);
 
-            return $documento->refresh()->load('linhas');
+            return $documento->refresh()->load(['linhas', 'serie', 'cliente']);
         });
     }
 
@@ -325,7 +325,7 @@ class DocumentoService
                 'tipo' => $documento->tipo->value,
             ]);
 
-            return $documento->refresh()->load(['linhas', 'pagamentos']);
+            return $documento->refresh()->load(['linhas', 'pagamentos', 'serie', 'cliente', 'assinaturas']);
         });
     }
 
@@ -442,30 +442,40 @@ class DocumentoService
         return $this->emitir($nota, $dados, $userId);
     }
 
-    public function gerarExtrato(array $filtros): array
-    {
-        $inicio = isset($filtros['inicio']) ? Carbon::parse($filtros['inicio']) : Carbon::now()->startOfMonth();
-        $fim = isset($filtros['fim']) ? Carbon::parse($filtros['fim']) : Carbon::now()->endOfMonth();
-
-        $query = Documento::query()
-            ->whereBetween('data', [$inicio->copy()->startOfDay(), $fim->copy()->endOfDay()])
-            ->where('extrato', false)
-            ->whereIn('estado', [DocumentState::EMITIDO->value, DocumentState::RETIFICADO->value]);
-
-        if (! empty($filtros['cliente_id'])) {
-            $query->where('cliente_id', $filtros['cliente_id']);
-        }
-
-        $documentos = $query->orderBy('data')->get();
-
-        return [
-            'periodo_inicio' => $inicio->toDateString(),
-            'periodo_fim' => $fim->toDateString(),
-            'total' => $documentos->sum('total'),
-            'documentos' => $documentos,
-        ];
-    }
-
+    public function gerarExtrato(array $filtros): array
+    {
+        $inicio = isset($filtros['inicio']) ? Carbon::parse($filtros['inicio']) : Carbon::now()->startOfMonth();
+        $fim = isset($filtros['fim']) ? Carbon::parse($filtros['fim']) : Carbon::now()->endOfMonth();
+
+        $query = Documento::query()
+            ->whereBetween('data', [$inicio->copy()->startOfDay(), $fim->copy()->endOfDay()])
+            ->where('extrato', false)
+            ->whereIn('estado', [DocumentState::EMITIDO->value, DocumentState::RETIFICADO->value]);
+
+        if (! empty($filtros['cliente_id'])) {
+            $query->where('cliente_id', $filtros['cliente_id']);
+        }
+
+        $documentos = $query->with(['cliente', 'serie'])->orderBy('data')->get();
+
+        $totaisPorTipo = $documentos
+            ->groupBy(fn (Documento $doc) => $doc->tipo instanceof DocumentType ? $doc->tipo->value : (string) $doc->tipo)
+            ->map(fn ($itens, $tipo) => [
+                'tipo' => $tipo,
+                'quantidade' => $itens->count(),
+                'total' => round((float) $itens->sum('total'), 2),
+            ])->values();
+
+        return [
+            'periodo_inicio' => $inicio->toDateString(),
+            'periodo_fim' => $fim->toDateString(),
+            'total_base' => round((float) $documentos->sum('total_base'), 2),
+            'total_imposto' => round((float) $documentos->sum('total_imposto'), 2),
+            'total' => round((float) $documentos->sum('total'), 2),
+            'totais_por_tipo' => $totaisPorTipo,
+            'documentos' => $documentos,
+        ];
+    }
     private function normalizarLinhas(array $linhas): Collection
     {
         return collect($linhas)->map(function (array $linha) {
@@ -595,3 +605,6 @@ class DocumentoService
         return $prefix . number_format($delta, 1, '.', '') . '% vs periodo anterior';
     }
 }
+
+
+

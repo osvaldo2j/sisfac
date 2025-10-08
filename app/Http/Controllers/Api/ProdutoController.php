@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProdutoStoreRequest;
 use App\Models\Produto;
 use App\Services\ProdutoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProdutoController extends Controller
 {
@@ -16,32 +18,22 @@ class ProdutoController extends Controller
     {
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(Produto::all());
+        $perPage = max(1, min(100, (int) $request->input('per_page', 15)));
+
+        return response()->json($this->produtos->listarProdutos($perPage), Response::HTTP_OK);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(ProdutoStoreRequest $request): JsonResponse
     {
-        $dados = $request->validate([
-            'sku' => ['required', 'string', 'max:60'],
-            'descricao' => ['required', 'string', 'max:255'],
-            'preco_base' => ['required', 'numeric', 'min:0'],
-            'iva_padrao' => ['nullable', 'numeric', 'min:0'],
-            'gtin' => ['nullable', 'string', 'max:60'],
-            'tipo' => ['nullable', 'string', 'max:50'],
-            'unidade' => ['nullable', 'string', 'max:10'],
-            'codigo_isencao' => ['nullable', 'string', 'max:20'],
-            'stock_atual' => ['nullable', 'numeric'],
-        ]);
+        $produto = $this->produtos->criar($request->validated());
 
-        $produto = $this->produtos->criar($dados);
-
-        return response()->json($produto, 201);
+        return response()->json($produto, Response::HTTP_CREATED);
     }
 
     public function show(Produto $produto): JsonResponse
     {
-        return response()->json($produto);
+        return response()->json($produto, Response::HTTP_OK);
     }
 }

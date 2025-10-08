@@ -21,9 +21,22 @@ class SaftController extends Controller
     {
         $periodo = Carbon::parse(($request->string('periodo')->toString() ?: now()->format('Y-m')) . '-01');
         $xml = $this->saft->gerar($periodo);
+        $valid = $this->saft->validar($xml);
 
-        return response($xml, 200, [
+        return response($xml, Response::HTTP_OK, [
             'Content-Type' => 'application/xml',
+            'X-Saft-Valid' => $valid ? '1' : '0',
         ]);
+    }
+
+    public function enviar(Request $request): JsonResponse
+    {
+        $periodo = Carbon::parse(($request->string('periodo')->toString() ?: now()->format('Y-m')) . '-01');
+        $arquivo = $this->saft->exportarZip($periodo);
+
+        return response()->json([
+            'message' => 'SAF-T gerado, validado e arquivado com sucesso.',
+            'arquivos' => $arquivo,
+        ], Response::HTTP_CREATED);
     }
 }

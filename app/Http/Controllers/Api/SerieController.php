@@ -5,42 +5,41 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SerieStoreRequest;
 use App\Models\Serie;
 use App\Services\SerieService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class SerieController extends Controller
 {
-    public function __construct(private readonly SerieService )
+    public function __construct(private readonly SerieService $series)
     {
     }
 
     public function index(): JsonResponse
     {
-        return response()->json(Serie::query()->with('estabelecimento')->get());
+        return response()->json($this->series->listarTodas(), Response::HTTP_OK);
     }
 
-    public function store(Request ): JsonResponse
+    public function store(SerieStoreRequest $request): JsonResponse
     {
-         = ->validate([
-            'codigo' => ['required', 'string', 'max:20'],
-            'ano' => ['nullable', 'integer'],
-            'estabelecimento_id' => ['required', 'integer', 'exists:estabelecimentos,id'],
-            'tipo_documento' => ['required', 'string', 'max:40'],
-            'prox_numero' => ['nullable', 'integer', 'min:1'],
-            'certificado_id' => ['nullable', 'integer', 'exists:certificados,id'],
-        ]);
+        $serie = $this->series->criar($request->validated());
 
-         = ->series->criar();
-
-        return response()->json(, 201);
+        return response()->json($serie->load('estabelecimento'), Response::HTTP_CREATED);
     }
 
-    public function fecharDia(Serie ): JsonResponse
+    public function fecharDia(Serie $serie): JsonResponse
     {
-        ->series->fecharDia();
+        $this->series->fecharDia($serie);
 
-        return response()->json(['message' => 'Fecho diario concluido']);
+        return response()->json(['message' => 'Fecho diario concluido'], Response::HTTP_OK);
+    }
+
+    public function abrirDia(Serie $serie): JsonResponse
+    {
+        $this->series->abrirDia($serie);
+
+        return response()->json(['message' => 'Dia reaberto'], Response::HTTP_OK);
     }
 }

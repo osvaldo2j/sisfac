@@ -27,9 +27,9 @@ class SerieService
             'ano' => (int) ($dados['ano'] ?? now()->year),
             'estabelecimento_id' => $dados['estabelecimento_id'],
             'tipo_documento' => strtoupper($dados['tipo_documento']),
-            'prox_numero' => $dados['prox_numero'] ?? 1,
-            'fechado_dia' => false,
-            'hash_ultimo' => null,
+            'prox_numero' => max(1, (int) ($dados['prox_numero'] ?? 1)),
+            'fechado_dia' => (bool) ($dados['fechado_dia'] ?? false),
+            'hash_ultimo' => $dados['hash_ultimo'] ?? null,
             'certificado_id' => $dados['certificado_id'] ?? null,
         ]);
     }
@@ -40,6 +40,10 @@ class SerieService
             $row = Serie::query()->whereKey($serie->id)->lockForUpdate()->first();
             if (! $row) {
                 throw new RuntimeException('Serie nao encontrada');
+            }
+
+            if ($row->fechado_dia) {
+                throw new RuntimeException('Serie com dia fechado. Efetue abertura antes de emitir.');
             }
 
             $numero = $row->prox_numero;
@@ -57,5 +61,10 @@ class SerieService
     public function fecharDia(Serie $serie): void
     {
         $serie->update(['fechado_dia' => true]);
+    }
+
+    public function abrirDia(Serie $serie): void
+    {
+        $serie->update(['fechado_dia' => false]);
     }
 }

@@ -10,18 +10,20 @@ use RuntimeException;
 
 class AuthService
 {
-    public function login(string , string ): array
+    public function login(string $username, string $password): array
     {
-         = User::query()->where('username', )->first();
-        if (!  || ! Hash::check(, ->password)) {
+        $identifier = trim($username);
+        $user = User::query()->where('username', $identifier)->orWhere('email', $identifier)->first();
+
+        if ($user === null || ! Hash::check($password, $user->password)) {
             throw new RuntimeException('Credenciais invalidas');
         }
 
-         = ->createToken('api-token')->plainTextToken;
+        $token = $user->createToken('api-token')->plainTextToken;
 
         return [
-            'token' => ,
-            'user' => ->load('roles'),
+            'token' => $token,
+            'user' => $user->loadMissing('roles'),
         ];
     }
 }

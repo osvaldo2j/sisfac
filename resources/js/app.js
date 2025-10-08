@@ -1,65 +1,38 @@
 import './bootstrap';
 
-window.addEventListener('DOMContentLoaded', () => {
-    const toggle = document.querySelector('[data-sidebar-toggle]');
-    const nav = document.getElementById('sidebar-nav');
-    if (!toggle || !nav) {
-        return;
+import { ensureAuthenticated, fetchProfile, updateUserNameElement, registerLogoutHandlers } from './services/auth';
+import { initDocumentsPage } from './pages/documents';
+import { initLoginPage } from './pages/login';
+import { initClientsPage } from './pages/clients';
+import { initProductsPage } from './pages/products';
+import { initPosPage } from './pages/pos';
+import { initReportsPage } from './pages/reports';
+import { initSettingsPage } from './pages/settings';
+import { initSidebar } from './ui/sidebar';
+
+const pageInitialisers = {
+    login: initLoginPage,
+    documents: initDocumentsPage,
+    clients: initClientsPage,
+    products: initProductsPage,
+    pos: initPosPage,
+    reports: initReportsPage,
+    settings: initSettingsPage,
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+    initSidebar();
+
+    const user = await ensureAuthenticated();
+    if (user) {
+        updateUserNameElement(user);
     }
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    registerLogoutHandlers();
 
-    const openNav = () => {
-        nav.classList.remove('hidden');
-        toggle.setAttribute('aria-expanded', 'true');
-        if (!prefersReducedMotion) {
-            nav.classList.add('animate-fade-in');
-        }
-    };
-
-    const closeNav = () => {
-        if (!prefersReducedMotion) {
-            nav.classList.remove('animate-fade-in');
-        }
-        nav.classList.add('hidden');
-        toggle.setAttribute('aria-expanded', 'false');
-    };
-
-    if (window.innerWidth >= 1024) {
-        nav.classList.remove('hidden');
-        toggle.setAttribute('aria-expanded', 'true');
+    const pageId = document.body.dataset.page || '';
+    const initialise = pageInitialisers[pageId];
+    if (typeof initialise === 'function') {
+        initialise();
     }
-
-    toggle.addEventListener('click', () => {
-        const expanded = toggle.getAttribute('aria-expanded') === 'true';
-        if (expanded) {
-            closeNav();
-        } else {
-            openNav();
-        }
-    });
-
-    toggle.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-            closeNav();
-            toggle.focus();
-        }
-    });
-
-    nav.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => {
-            if (window.innerWidth < 1024) {
-                closeNav();
-            }
-        });
-    });
-
-    window.addEventListener('resize', () => {
-        if (window.innerWidth >= 1024) {
-            nav.classList.remove('hidden');
-            toggle.setAttribute('aria-expanded', 'true');
-        } else if (toggle.getAttribute('aria-expanded') === 'false') {
-            nav.classList.add('hidden');
-        }
-    });
 });

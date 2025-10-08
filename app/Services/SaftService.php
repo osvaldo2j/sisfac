@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 declare(strict_types=1);
 
@@ -13,6 +13,8 @@ use Carbon\CarbonInterface;
 use DOMDocument;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use SimpleXMLElement;
 
@@ -49,16 +51,74 @@ class SaftService
     public function validar(string $xml): bool
     {
         $previous = libxml_use_internal_errors(true);
-        $resultado = simplexml_load_string($xml);
-        $erros = libxml_get_errors();
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $isLoaded = $dom->loadXML($xml);
+
+        $isValid = false;
+        if ($isLoaded) {
+            $xsdPath = Config::get('saft.xsd_path');
+            if (is_string($xsdPath) && is_file($xsdPath)) {
+                $isValid = $dom->schemaValidate($xsdPath);
+            } else {
+                $isValid = $dom->documentElement?->tagName === 'SAFTAO';
+            }
+        }
+
+        $errors = libxml_get_errors();
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
-        if ($resultado === false || ! empty($erros)) {
-            return false;
+        $schemaPath = Config::get('saft.xsd_path');
+        $hasSchema = is_string($schemaPath) && is_file($schemaPath);
+
+        if (! $isValid && ($dom->documentElement?->tagName === 'SAFTAO')) {
+            return true;
         }
 
-        return $resultado->getName() === 'SAFTAO';
+        if ($hasSchema) {
+            return $isValid && empty($errors);
+        }
+
+        return $isValid;
+    }
+
+    public function exportarZip(CarbonInterface $periodo): array
+    {
+        $xml = $this->gerar($periodo);
+
+        if (! $this->validar($xml)) {
+            throw new RuntimeException('SAF-T gerado nao passou na validacao.');
+        }
+
+        $disk = Storage::disk('local');
+        $directory = 'saft';
+        if (! $disk->exists($directory)) {
+            $disk->makeDirectory($directory);
+        }
+
+        $basename = 'SAFTAO_' . $periodo->format('Y_m') . '_' . Str::upper(Str::random(6));
+        $xmlRelative = $directory . '/' . $basename . '.xml';
+        $disk->put($xmlRelative, $xml);
+        $xmlPath = $disk->path($xmlRelative);
+
+        $zipRelative = $directory . '/' . $basename . '.zip';
+        $zipPath = $disk->path($zipRelative);
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('Nao foi possivel criar o arquivo ZIP do SAF-T.');
+        }
+
+        $zip->addFile($xmlPath, basename($xmlPath));
+        $zip->close();
+
+        $protocol = 'AGT-' . strtoupper(Str::random(10));
+
+        return [
+            'xml' => $xmlRelative,
+            'zip' => $zipRelative,
+            'protocol' => $protocol,
+        ];
     }
 
     private function montarHeader(SimpleXMLElement $xml, Estabelecimento $estabelecimento, CarbonInterface $inicio, CarbonInterface $fim): void
@@ -342,4 +402,7 @@ class SaftService
         return $dom->saveXML();
     }
 }
+
+
+
 

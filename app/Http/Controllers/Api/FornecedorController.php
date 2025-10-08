@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FornecedorStoreRequest;
 use App\Models\Fornecedor;
 use App\Services\FornecedorService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class FornecedorController extends Controller
 {
@@ -18,22 +19,13 @@ class FornecedorController extends Controller
 
     public function index(): JsonResponse
     {
-        return response()->json(Fornecedor::all());
+        return response()->json(Fornecedor::all(), Response::HTTP_OK);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(FornecedorStoreRequest $request): JsonResponse
     {
-        $dados = $request->validate([
-            'nif' => ['required', 'string', 'max:32'],
-            'nome' => ['required', 'string', 'max:150'],
-            'morada' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'email'],
-            'telefone' => ['nullable', 'string', 'max:50'],
-            'condicoes_pagamento' => ['nullable', 'string', 'max:150'],
-        ]);
+        $fornecedor = $this->fornecedores->criar($request->validated());
 
-        $fornecedor = $this->fornecedores->criar($dados);
-
-        return response()->json($fornecedor, 201);
+        return response()->json($fornecedor, Response::HTTP_CREATED);
     }
 }

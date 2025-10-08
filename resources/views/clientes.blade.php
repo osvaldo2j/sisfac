@@ -3,66 +3,91 @@
 @section('title', 'SisteFac - Clientes')
 @section('heading', 'Clientes e contas correntes')
 @section('subheading', 'Valide NIF, plafonds e documentos relacionados a cada cliente.')
+@section('page-id', 'clients')
 
 @section('content')
-    <div class="grid gap-6 lg:grid-cols-[2fr,1fr]">
-        <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm" aria-label="Lista de clientes">
+    <section data-module="clients" class="space-y-6">
+        <div class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm" aria-label="Lista de clientes">
             <header class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-lg font-semibold text-slate-900">Clientes ativos</h2>
-                <button type="button" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500">Novo cliente</button>
+                <div>
+                    <h2 class="text-lg font-semibold text-slate-900">Clientes registados</h2>
+                    <p class="text-sm text-slate-500">Dados provenientes do backend (API /clientes).</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" data-clients-refresh class="rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">Atualizar</button>
+                </div>
             </header>
-            <div class="mt-4 overflow-x-auto">
+
+            <div data-clients-error class="mt-4 hidden rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert"></div>
+            <div data-clients-empty class="mt-6 hidden rounded-md border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Nenhum cliente encontrado. Adicione um novo cliente ao lado ou atualize os filtros.</div>
+
+            <div class="mt-4 overflow-x-auto" role="region">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50">
                         <tr>
                             <th scope="col" class="px-4 py-3 font-semibold text-slate-600">Cliente</th>
                             <th scope="col" class="px-4 py-3 font-semibold text-slate-600">NIF</th>
                             <th scope="col" class="px-4 py-3 font-semibold text-slate-600">Plafond</th>
-                            <th scope="col" class="px-4 py-3 font-semibold text-slate-600">Em aberto</th>
-                            <th scope="col" class="px-4 py-3 font-semibold text-slate-600">Ultimo documento</th>
+                            <th scope="col" class="px-4 py-3 font-semibold text-slate-600">Saldo</th>
+                            <th scope="col" class="px-4 py-3 font-semibold text-slate-600">Estado</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        <tr>
-                            <th scope="row" class="px-4 py-3 font-medium text-slate-900">Imobiliaria Luanda</th>
-                            <td class="px-4 py-3">500100200</td>
-                            <td class="px-4 py-3">AOA 5M</td>
-                            <td class="px-4 py-3">AOA 820K</td>
-                            <td class="px-4 py-3">Factura 2025-A-0146</td>
-                        </tr>
-                        <tr>
-                            <th scope="row" class="px-4 py-3 font-medium text-slate-900">Mercantil Prime</th>
-                            <td class="px-4 py-3">540220890</td>
-                            <td class="px-4 py-3">AOA 3M</td>
-                            <td class="px-4 py-3">AOA 0</td>
-                            <td class="px-4 py-3">Factura-Recibo 2025-AR-0128</td>
-                        </tr>
-                        <tr>
-                            <th scope="row" class="px-4 py-3 font-medium text-slate-900">Nova Energia</th>
-                            <td class="px-4 py-3">590009001</td>
-                            <td class="px-4 py-3">AOA 1.5M</td>
-                            <td class="px-4 py-3">AOA 420K</td>
-                            <td class="px-4 py-3">Proforma 2025-P-0040</td>
-                        </tr>
-                    </tbody>
+                    <tbody data-clients-table class="divide-y divide-slate-100 bg-white"></tbody>
                 </table>
             </div>
-        </section>
+        </div>
 
-        <aside class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm" aria-label="Alertas de credito">
-            <h2 class="text-lg font-semibold text-slate-900">Alertas de credito</h2>
-            <ul class="mt-4 space-y-3" role="list">
-                <li class="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                    <p class="font-semibold">Empresa Kwanza</p>
-                    <p>Saldo em aberto acima de 80% do plafond.</p>
-                    <button type="button" class="mt-2 inline-flex items-center text-xs font-semibold text-amber-900 underline decoration-amber-600 decoration-dashed hover:text-amber-700">Gerar plano de pagamento</button>
-                </li>
-                <li class="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-                    <p class="font-semibold">Servicos Delta</p>
-                    <p>Cliente bloqueado por atraso superior a 30 dias.</p>
-                    <button type="button" class="mt-2 inline-flex items-center text-xs font-semibold text-rose-900 underline decoration-rose-600 decoration-dashed hover:text-rose-700">Rever condicoes</button>
-                </li>
-            </ul>
+        <aside class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm" aria-label="Adicionar cliente">
+            <h2 class="text-lg font-semibold text-slate-900">Novo cliente</h2>
+            <p class="mt-1 text-sm text-slate-500">Os campos obrigat?rios seguem as valida??es da AGT (NIF, contacto e plafond opcional).</p>
+
+            <form data-clients-form class="mt-4 grid gap-4 md:grid-cols-2" autocomplete="off">
+                <div class="md:col-span-1">
+                    <label for="cliente-nif" class="text-sm font-medium text-slate-700">NIF *</label>
+                    <input id="cliente-nif" name="nif" type="text" required maxlength="32" class="mt-1 w-full rounded-md border-slate-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="500100200" />
+                </div>
+                <div class="md:col-span-1">
+                    <label for="cliente-nome" class="text-sm font-medium text-slate-700">Nome *</label>
+                    <input id="cliente-nome" name="nome" type="text" required maxlength="150" class="mt-1 w-full rounded-md border-slate-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="Empresa Demo" />
+                </div>
+                <div class="md:col-span-1">
+                    <label for="cliente-email" class="text-sm font-medium text-slate-700">Email</label>
+                    <input id="cliente-email" name="email" type="email" class="mt-1 w-full rounded-md border-slate-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="fiscal@empresa.co.ao" />
+                </div>
+                <div class="md:col-span-1">
+                    <label for="cliente-telefone" class="text-sm font-medium text-slate-700">Telefone</label>
+                    <input id="cliente-telefone" name="telefone" type="tel" class="mt-1 w-full rounded-md border-slate-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="+244 900 000 000" />
+                </div>
+                <div class="md:col-span-2">
+                    <label for="cliente-morada" class="text-sm font-medium text-slate-700">Morada *</label>
+                    <input id="cliente-morada" name="morada" type="text" required class="mt-1 w-full rounded-md border-slate-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="Luanda, Angola" />
+                </div>
+                <div class="md:col-span-1">
+                    <label for="cliente-plafond" class="text-sm font-medium text-slate-700">Plafond (AOA)</label>
+                    <input id="cliente-plafond" name="plafond" type="number" min="0" step="0.01" class="mt-1 w-full rounded-md border-slate-300 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="5000000" />
+                </div>
+                <div class="md:col-span-1">
+                    <label for="cliente-estado" class="text-sm font-medium text-slate-700">Estado</label>
+                    <select id="cliente-estado" name="estado" class="mt-1 w-full rounded-md border-slate-300 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                        <option value="ATIVO">Ativo</option>
+                        <option value="INATIVO">Inativo</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2 flex items-center justify-between">
+                    <div data-clients-form-error class="hidden text-sm text-rose-600"></div>
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" data-clients-submit>Registar cliente</button>
+                </div>
+            </form>
         </aside>
-    </div>
+    </section>
+
+    <template id="client-row-template">
+        <tr>
+            <td class="px-4 py-3 font-medium text-slate-900" data-col="nome"></td>
+            <td class="px-4 py-3" data-col="nif"></td>
+            <td class="px-4 py-3" data-col="plafond"></td>
+            <td class="px-4 py-3" data-col="saldo"></td>
+            <td class="px-4 py-3" data-col="estado"></td>
+        </tr>
+    </template>
 @endsection

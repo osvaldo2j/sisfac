@@ -3,6 +3,7 @@
 @section('title', 'SisteFac - API Docs')
 @section('heading', 'Documentacao da API REST')
 @section('subheading', 'Consulte endpoints, parametros e respostas padronizadas.')
+@section('page-id', 'api-docs')
 
 @section('content')
     <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm" aria-label="Lista de endpoints">
@@ -27,3 +28,7 @@ GET /api/documentos?tipo=FACTURA&amp;estado=EMITIDO</pre>
         </div>
     </section>
 @endsection
+
+
+
+

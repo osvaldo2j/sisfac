@@ -22,6 +22,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/series', [SerieController::class, 'index']);
     Route::post('/series', [SerieController::class, 'store']);
     Route::post('/series/{serie}/fechar-dia', [SerieController::class, 'fecharDia']);
+    Route::post('/series/{serie}/abrir-dia', [SerieController::class, 'abrirDia']);
 
     Route::get('/clientes', [ClienteController::class, 'index']);
     Route::post('/clientes', [ClienteController::class, 'store']);
@@ -41,6 +42,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/documentos/{documento}/anular', [DocumentoController::class, 'anular']);
     Route::post('/documentos/{documento}/retificar', [DocumentoController::class, 'retificar']);
     Route::get('/documentos/extrato', [DocumentoController::class, 'extrato']);
+    Route::get('/documentos/{documento}/pdf', [DocumentoController::class, 'pdf']);
+    Route::get('/documentos/{documento}', [DocumentoController::class, 'show']);
 
     Route::post('/documentos/{documento}/pagamentos', [PagamentoController::class, 'store']);
 
@@ -48,4 +51,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pos/eventos', [PosController::class, 'pending']);
 
     Route::get('/saft/export', [SaftController::class, 'export']);
+    Route::post('/saft/enviar', [SaftController::class, 'enviar']);
 });
+
